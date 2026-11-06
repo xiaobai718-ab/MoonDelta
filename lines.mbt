@@ -1,12 +1,13 @@
 ///|
 /// A rich-text line. `content` excludes the newline; formatting attached to
 /// the newline is returned separately as `attributes` (Quill block formats).
+#derive(Eq, Debug)
 pub(all) struct DeltaLine {
   content : Delta
   attributes : Json
   start : Int32
   terminated : Bool
-} derive(Eq, Debug)
+}
 
 ///|
 /// Split an insert-only document into rich-text lines. The final unterminated

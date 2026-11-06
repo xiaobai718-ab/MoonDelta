@@ -3,23 +3,25 @@ package "xiaobai718-ab/moondelta"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
-pub fn attributes_compose(Json, Json, Bool) -> Json
+pub fn attributes_compose(@json.Json, @json.Json, Bool) -> @json.Json
 
-pub fn attributes_diff(Json, Json) -> Json
+pub fn attributes_diff(@json.Json, @json.Json) -> @json.Json
 
-pub fn attributes_invert(Json, Json) -> Json
+pub fn attributes_invert(@json.Json, @json.Json) -> @json.Json
 
-pub fn attributes_transform(Json, Json, Bool) -> Json
+pub fn attributes_transform(@json.Json, @json.Json, Bool) -> @json.Json
 
-pub fn empty_attributes() -> Json
+pub fn empty_attributes() -> @json.Json
 
 // Errors
+#derive(@debug.Debug)
 pub suberror DeltaError {
   Invalid(String)
-} derive(@debug.Debug)
+}
 pub fn DeltaError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
@@ -35,9 +37,10 @@ pub(all) struct CursorRange {
 }
 pub fn CursorRange::new(Int32, Int32) -> Self
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Delta {
   mut ops : Array[Op]
-} derive(Eq, @debug.Debug)
+}
 pub fn Delta::apply(Self, Self) -> Self raise DeltaError
 pub fn Delta::apply_with_handlers(Self, Self, EmbedHandlers) -> Self raise DeltaError
 pub fn Delta::change_length(Self) -> Int32
@@ -50,17 +53,17 @@ pub fn Delta::delete(Self, Int32) -> Self
 pub fn Delta::diff(Self, Self) -> Self raise DeltaError
 pub fn Delta::diff_at(Self, Self, Int32) -> Self raise DeltaError
 pub fn Delta::diff_with_cursor_info(Self, Self, CursorInfo) -> Self raise DeltaError
-pub fn Delta::each_line(Self, (Self, Json, Int32) -> Bool, newline? : String) -> Unit raise DeltaError
+pub fn Delta::each_line(Self, (Self, @json.Json, Int32) -> Bool, newline? : String) -> Unit raise DeltaError
 pub fn Delta::equal(Self, Self) -> Bool
 pub fn Delta::filter(Self, (Op, Int32) -> Bool) -> Array[Op]
 pub fn Delta::for_each(Self, (Op, Int32) -> Unit) -> Unit
-pub fn Delta::from_json(Json) -> Self raise DeltaError
-pub fn Delta::from_json_compatible(Json) -> Self raise DeltaError
+pub fn Delta::from_json(@json.Json) -> Self raise DeltaError
+pub fn Delta::from_json_compatible(@json.Json) -> Self raise DeltaError
 pub fn Delta::from_ops(Array[Op]) -> Self
 pub fn Delta::from_ops_raw(Array[Op]) -> Self
-pub fn Delta::insert_embed(Self, Json, Json) -> Self
+pub fn Delta::insert_embed(Self, @json.Json, @json.Json) -> Self
 pub fn Delta::insert_plain(Self, String) -> Self
-pub fn Delta::insert_text(Self, String, Json) -> Self
+pub fn Delta::insert_text(Self, String, @json.Json) -> Self
 pub fn Delta::invert(Self, Self) -> Self raise DeltaError
 pub fn Delta::invert_with_handlers(Self, Self, EmbedHandlers) -> Self raise DeltaError
 pub fn Delta::is_document(Self) -> Bool
@@ -80,36 +83,37 @@ pub fn Delta::plain_text(Self) -> String?
 pub fn Delta::push(Self, Op) -> Self
 pub fn[T] Delta::reduce(Self, T, (T, Op, Int32) -> T) -> T
 pub fn Delta::register_embed(String, EmbedHandler) -> Unit raise DeltaError
-pub fn Delta::retain(Self, Int32, Json) -> Self
-pub fn Delta::retain_embed(Self, Json, Json) -> Self
+pub fn Delta::retain(Self, Int32, @json.Json) -> Self
+pub fn Delta::retain_embed(Self, @json.Json, @json.Json) -> Self
 pub fn Delta::retain_plain(Self, Int32) -> Self
 pub fn Delta::slice(Self, Int32, Int32) -> Self
 pub fn Delta::slice_all(Self) -> Self
 pub fn Delta::slice_from(Self, Int32) -> Self
 pub fn Delta::stringify(Self) -> String
-pub fn Delta::to_json(Self) -> Json
+pub fn Delta::to_json(Self) -> @json.Json
 pub fn Delta::to_repr(Self) -> @debug.Repr
 pub fn Delta::transform(Self, Self, Bool) -> Self raise DeltaError
 pub fn Delta::transform_position(Self, Int32, Bool) -> Int32
 pub fn Delta::transform_with_handlers(Self, Self, Bool, EmbedHandlers) -> Self raise DeltaError
 pub fn Delta::unregister_embed(String) -> Unit
 
+#derive(Eq, @debug.Debug)
 pub(all) struct DeltaLine {
   content : Delta
-  attributes : Json
+  attributes : @json.Json
   start : Int32
   terminated : Bool
-} derive(Eq, @debug.Debug)
+}
 pub fn DeltaLine::equal(Self, Self) -> Bool
 pub fn DeltaLine::not_equal(Self, Self) -> Bool
 pub fn DeltaLine::to_repr(Self) -> @debug.Repr
 
 pub struct EmbedHandler {
-  compose_value : (Json, Json, Bool) -> Json raise DeltaError
-  invert_value : (Json, Json) -> Json raise DeltaError
-  transform_value : (Json, Json, Bool) -> Json raise DeltaError
+  compose_value : (@json.Json, @json.Json, Bool) -> @json.Json raise DeltaError
+  invert_value : (@json.Json, @json.Json) -> @json.Json raise DeltaError
+  transform_value : (@json.Json, @json.Json, Bool) -> @json.Json raise DeltaError
 }
-pub fn EmbedHandler::new((Json, Json, Bool) -> Json raise DeltaError, (Json, Json) -> Json raise DeltaError, (Json, Json, Bool) -> Json raise DeltaError) -> Self
+pub fn EmbedHandler::new((@json.Json, @json.Json, Bool) -> @json.Json raise DeltaError, (@json.Json, @json.Json) -> @json.Json raise DeltaError, (@json.Json, @json.Json, Bool) -> @json.Json raise DeltaError) -> Self
 
 pub struct EmbedHandlers {
   handlers : Map[String, EmbedHandler]
@@ -137,14 +141,15 @@ pub fn History::revision(Self) -> Int32
 pub fn History::undo(Self) -> Bool raise DeltaError
 pub fn History::undo_depth(Self) -> Int32
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Op {
-  InsertText(String, Json)
-  InsertEmbed(Json, Json)
-  Retain(Int32, Json)
-  RetainEmbed(Json, Json)
+  InsertText(String, @json.Json)
+  InsertEmbed(@json.Json, @json.Json)
+  Retain(Int32, @json.Json)
+  RetainEmbed(@json.Json, @json.Json)
   Delete(Int32)
-} derive(Eq, @debug.Debug)
-pub fn Op::attributes(Self) -> Json
+}
+pub fn Op::attributes(Self) -> @json.Json
 pub fn Op::equal(Self, Self) -> Bool
 pub fn Op::kind(Self) -> String
 pub fn Op::length(Self) -> Int32

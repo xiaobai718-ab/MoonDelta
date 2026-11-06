@@ -22,7 +22,64 @@ priv struct HalfMatch {
 
 ///|
 fn fast_diff_text(old : String, next : String) -> Array[FastEdit] {
-  fast_diff_main(old, next, true, true)
+  let edits = fast_diff_main(old, next, true, true)
+  if fast_edits_reconstruct(edits, old, next) {
+    edits
+  } else {
+    fast_diff_safe_splice(old, next)
+  }
+}
+
+///|
+/// A text diff must account for every UTF-16 code unit on both sides. Some
+/// bisect paths can lose a supplementary character when their intermediate
+/// strings are split, so validate the edit script before mapping it to Ops.
+fn fast_edits_reconstruct(
+  edits : Array[FastEdit],
+  old : String,
+  next : String,
+) -> Bool {
+  let old_text = StringBuilder()
+  let next_text = StringBuilder()
+  for edit in edits {
+    if edit.kind != 1 {
+      old_text.write_string(edit.text)
+    }
+    if edit.kind != -1 {
+      next_text.write_string(edit.text)
+    }
+  }
+  old_text.to_string() == old && next_text.to_string() == next
+}
+
+///|
+/// Preserve the shared prefix and suffix when the optimized edit script is
+/// incomplete. Both cut positions are full Unicode code point boundaries.
+fn fast_diff_safe_splice(old : String, next : String) -> Array[FastEdit] {
+  let prefix_length = fast_common_prefix(old, next)
+  let old_tail = old[prefix_length:].to_owned()
+  let next_tail = next[prefix_length:].to_owned()
+  let suffix_length = fast_common_suffix(old_tail, next_tail)
+  let edits : Array[FastEdit] = []
+  if prefix_length > 0 {
+    edits.push(fast_edit(0, old[:prefix_length].to_owned()))
+  }
+  if old_tail.length() > suffix_length {
+    edits.push(
+      fast_edit(-1, old_tail[:old_tail.length() - suffix_length].to_owned()),
+    )
+  }
+  if next_tail.length() > suffix_length {
+    edits.push(
+      fast_edit(1, next_tail[:next_tail.length() - suffix_length].to_owned()),
+    )
+  }
+  if suffix_length > 0 {
+    edits.push(
+      fast_edit(0, old_tail[old_tail.length() - suffix_length:].to_owned()),
+    )
+  }
+  edits
 }
 
 ///|

@@ -1,27 +1,30 @@
 ///|
 /// A Quill Delta operation. Text positions are UTF-16 code-unit offsets.
 /// Attributes are JSON objects; an empty object means no formatting change.
+#derive(Eq, Debug)
 pub(all) enum Op {
   InsertText(String, Json)
   InsertEmbed(Json, Json)
   Retain(Int32, Json)
   RetainEmbed(Json, Json)
   Delete(Int32)
-} derive(Eq, Debug)
+}
 
 ///|
 /// A sequence of rich-text editing operations. Builders normalize adjacent
 /// operations, put inserts before deletes at the same position, and discard
 /// operations with zero length.
+#derive(Eq, Debug)
 pub(all) struct Delta {
   mut ops : Array[Op]
-} derive(Eq, Debug)
+}
 
 ///|
 /// Validation errors include the path in the source JSON whenever possible.
+#derive(Debug)
 pub suberror DeltaError {
   Invalid(String)
-} derive(Debug)
+}
 
 ///|
 pub fn empty_attributes() -> Json {
