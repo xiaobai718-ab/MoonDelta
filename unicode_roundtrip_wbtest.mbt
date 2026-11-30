@@ -4,9 +4,11 @@ test "reported Unicode diff loss round-trips" {
   let target = " 🧪😀🚀猫 猫 \na"
   let before = Delta::new().insert_plain(old)
   let after = Delta::new().insert_plain(target)
-  let edits = fast_diff_text(old, target)
+  let edits = fast_diff_main(old, target, true, true)
   assert_true(fast_edits_reconstruct(edits, old, target))
   assert_eq(before.apply(before.diff(after)), after)
+  let patch = Delta::parse_json(before.diff(after).stringify())
+  assert_eq(before.apply(patch), after)
 
   let bold = Json::object({ "bold": Json::boolean(true) })
   let formatted_before = Delta::new()
@@ -68,7 +70,9 @@ test "diff round-trips varied Unicode documents" {
     }
     let before = Delta::new().insert_plain(old_builder.to_string())
     let after = Delta::new().insert_plain(target_builder.to_string())
-    assert_eq(before.apply(before.diff(after)), after)
+    let patch = before.diff(after)
+    assert_eq(before.apply(patch), after)
+    assert_eq(before.apply(Delta::parse_json(patch.stringify())), after)
   }
 }
 

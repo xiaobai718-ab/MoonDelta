@@ -248,6 +248,13 @@ fn fast_half_match_at(
   offset : Int32,
 ) -> HalfMatch? {
   let seed_size = long.length() / 4
+  // A clamped StringView can drop half of a surrogate pair and change the
+  // length of the seed. The subsequent match offsets must refer to the
+  // original UTF-16 ranges, so skip seeds that split a code point.
+  guard valid_utf16_cut(long, offset) &&
+    valid_utf16_cut(long, offset + seed_size) else {
+    return None
+  }
   let seed = long[offset:offset + seed_size].to_owned()
   let mut search_from = 0
   let mut best_common = ""
@@ -275,7 +282,11 @@ fn fast_half_match_at(
         common: best_common,
       })
     }
-    search_from = found + 1
+    search_from = if valid_utf16_cut(short, found + 1) {
+      found + 1
+    } else {
+      found + 2
+    }
   }
   if best_common.length() * 2 >= long.length() {
     best
@@ -703,10 +714,16 @@ fn fast_cleanup_semantic_lossless(edits : Array[FastEdit]) -> Unit {
       while change.length() > 0 &&
             right.length() > 0 &&
             change.at(0) == right.at(0) {
-        let leading = change[:1].to_owned()
+        let width = if valid_utf16_cut(change, 1) { 1 } else { 2 }
+        if width > right.length() ||
+          !valid_utf16_cut(right, width) ||
+          change[:width] != right[:width] {
+          break
+        }
+        let leading = change[:width].to_owned()
         left += leading
-        change = change[1:].to_owned() + right[:1].to_owned()
-        right = right[1:].to_owned()
+        change = change[width:].to_owned() + leading
+        right = right[width:].to_owned()
         let score = fast_semantic_score(left, change) +
           fast_semantic_score(change, right)
         if score >= best_score {

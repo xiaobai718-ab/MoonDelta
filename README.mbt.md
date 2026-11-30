@@ -71,10 +71,10 @@ The runnable example is in [cmd/main/main.mbt](cmd/main/main.mbt); the executabl
 
 MoonDelta requires `moonc` 0.10.16 or newer. Check your installation with `moon version --all`.
 
-Version 0.1.0 is [published on Mooncakes](https://mooncakes.io/docs/xiaobai718-ab/moondelta@0.1.0). Install it with:
+Install the latest published release from [Mooncakes](https://mooncakes.io/docs/xiaobai718-ab/moondelta):
 
 ```text
-moon add xiaobai718-ab/moondelta@0.1.0
+moon add xiaobai718-ab/moondelta
 ```
 
 Then import the package in the consuming package's `moon.pkg`:
@@ -85,7 +85,7 @@ import {
 }
 ```
 
-Use `@delta.Delta::new()` and the methods shown above. A fresh consumer project installing 0.1.0 and applying a text edit passes tests on all four targets.
+Use `@delta.Delta::new()` and the methods shown above. The Unicode diff fix is included starting with version 0.1.1.
 
 On a supported MoonBit installation:
 
@@ -96,7 +96,7 @@ moon test --target all --deny-warn
 moon run --target js cmd/main
 ```
 
-The first three commands check, build, and run 1547 tests on Native, JavaScript, Wasm, and Wasm GC. The example prints `{"ops":[{"insert":"Hello MoonBit\n"}]}`. GitHub Actions runs the same commands on every push and pull request.
+The first three commands check, build, and test on Native, JavaScript, Wasm, and Wasm GC. The example prints `{"ops":[{"insert":"Hello MoonBit\n"}]}`. GitHub Actions runs the same commands on every push and pull request.
 
 If a Windows installation fails while creating a `\\?\` output path in a long workspace path, the direct compiler script checks the library and whitebox test sources on all four targets, then runs the JavaScript selftest (121 text-diff pairs, 410 concurrent-transform pairs, and focused API checks):
 
@@ -120,7 +120,7 @@ Before a release, run `moon package --list` to inspect the Mooncakes archive. Th
 
 ## Compatibility notes
 
-The implementation covers Quill Delta 5.1's typed operations with MoonBit naming. `Delta::from_json` validates and normalizes input; `Delta::from_json_compatible` and `Delta::from_ops_raw` preserve well-formed operation layout. A numeric `diff_at` hint is the caret position before an edit. `diff_with_cursor_info` accepts Quill-style old and new UTF-16 cursor ranges. The regression suite compares text, Unicode, cursor, compose, transform, and invert results with the upstream implementations. Rare Unicode bisect paths can choose a different valid edit script because MoonBit's `StringView::to_owned` does not preserve isolated UTF-16 surrogates on every backend. The library does not include rendering, a GUI, network synchronization, or CRDT. `History` is local undo/redo and does not rebase stored inverses over remote edits.
+The implementation covers Quill Delta 5.1's typed operations with MoonBit naming. `Delta::from_json` validates and normalizes input; `Delta::from_json_compatible` and `Delta::from_ops_raw` preserve well-formed operation layout. A numeric `diff_at` hint is the caret position before an edit. `diff_with_cursor_info` accepts Quill-style old and new UTF-16 cursor ranges. The regression suite compares text, Unicode, cursor, compose, transform, and invert results with the upstream implementations. Unicode diff checks that its text edits reconstruct both inputs. If that check fails, it keeps the common prefix and suffix and replaces the differing middle. The resulting edit sequence can differ from fast-diff's sequence. The library does not include rendering, a GUI, network synchronization, or CRDT. `History` is local undo/redo and does not rebase stored inverses over remote edits.
 
 The current feature-by-feature status and remaining parity work are listed in [COMPATIBILITY.md](COMPATIBILITY.md).
 

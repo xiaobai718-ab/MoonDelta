@@ -86,6 +86,17 @@ fn main raise {
   check("UTF-16 length", emoji_before.length() == 4)
   let emoji_patch = emoji_before.diff(emoji_after)
   check("emoji diff", emoji_before.apply(emoji_patch) == emoji_after)
+  let unicode_before = @lib.Delta::new().insert_plain(
+    "😀🚀\n🚀🧪ba猫b猫\n😀",
+  )
+  let unicode_after = @lib.Delta::new().insert_plain(" 🧪😀🚀猫 猫 \na")
+  let unicode_patch = @lib.Delta::parse_json(
+    unicode_before.diff(unicode_after).stringify(),
+  )
+  check(
+    "Unicode diff keeps trailing text",
+    unicode_before.apply(unicode_patch) == unicode_after,
+  )
   let long_prefix = "A".repeat(2000)
   let long_before = @lib.Delta::new().insert_plain(long_prefix + "old")
   let long_after = @lib.Delta::new().insert_plain(long_prefix + "new")
